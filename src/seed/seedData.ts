@@ -224,6 +224,154 @@ export const seedSteps = [
       },
     ],
   },
+  {
+    stepId: 'step-3-express-routes',
+    projectSlug: 'mern-task-manager',
+    stepNumber: 3,
+    title: 'Express GET Route',
+    subtitle: 'Create a GET /api/tasks route handler',
+    estimatedMinutes: 12,
+    xpReward: 70,
+    objectives: [
+      { id: 'obj-3-1', text: 'Create an Express router instance' },
+      { id: 'obj-3-2', text: 'Define GET /api/tasks route handler' },
+      { id: 'obj-3-3', text: 'Return JSON response using res.json()' },
+    ],
+    instructionsMarkdown: [
+      'Create an Express router with `const router = express.Router()`.',
+      'Register `router.get("/api/tasks", async (req, res) => { ... })` and return tasks with `res.json(...)`.',
+      'Export `router` as default.',
+    ],
+    codeSnippets: [
+      {
+        title: 'Route Handler Pattern',
+        code: "import express from 'express';\nconst router = express.Router();\nrouter.get('/api/tasks', async (req, res) => {\n  res.json([]);\n});\nexport default router;",
+      },
+    ],
+    hints: {
+      level1: "Make sure you register `router.get('/api/tasks', ...)`.",
+      level2: 'Call `res.json(...)` inside your route handler and `export default router;`.',
+      solutionSnippet:
+        "import express from 'express';\n\nconst router = express.Router();\n\nrouter.get('/api/tasks', async (req, res) => {\n  res.json([{ title: 'Learn MERN', completed: false }]);\n});\n\nexport default router;\n",
+    },
+    defaultActiveFile: 'routes/tasks.js',
+    files: [
+      {
+        name: 'routes/tasks.js',
+        path: '/routes/tasks.js',
+        language: 'javascript',
+        initialCode:
+          "import express from 'express';\n\nconst router = express.Router();\n\n// TODO: Add GET /api/tasks route\n\nexport default router;\n",
+        solutionCode:
+          "import express from 'express';\n\nconst router = express.Router();\n\nrouter.get('/api/tasks', async (req, res) => {\n  res.json([{ title: 'Learn MERN', completed: false }]);\n});\n\nexport default router;\n",
+      },
+    ],
+    astRules: [
+      {
+        ruleId: 'test-3-1',
+        targetNodeType: 'CallExpression',
+        requiredProperties: { calleeObject: 'router', calleeProperty: 'get' },
+        errorMessage: "Must define a `router.get('/api/tasks', ...)` route.",
+      },
+      {
+        ruleId: 'test-3-2',
+        targetNodeType: 'CallExpression',
+        requiredProperties: { calleeObject: 'res', calleeProperty: 'json' },
+        errorMessage: 'Route handler must return JSON via `res.json(...)`.',
+      },
+      {
+        ruleId: 'test-3-3',
+        targetNodeType: 'ExportDefaultDeclaration',
+        requiredProperties: { identifierName: 'router' },
+        errorMessage: 'Must export `router` as default.',
+      },
+    ],
+    unitTests: [
+      {
+        id: 'test-3-1',
+        name: 'GET /api/tasks Route Registered',
+        description: 'Router registers a GET /api/tasks handler',
+        assertionScript:
+          "expect(exported._routes.some(r => r.method === 'GET' && r.path === '/api/tasks')).toBe(true);",
+        errorHint: "Call router.get('/api/tasks', ...)",
+        timeoutMs: 3000,
+      },
+      {
+        id: 'test-3-2',
+        name: 'Router Exported',
+        description: 'Default export is an Express router',
+        assertionScript: "expect(exported._isExpressApp).toBe(true);",
+        errorHint: 'Ensure `export default router;` is present',
+        timeoutMs: 3000,
+      },
+    ],
+  },
+  {
+    stepId: 'step-4-react-ui',
+    projectSlug: 'mern-task-manager',
+    stepNumber: 4,
+    title: 'React UI & Live Preview',
+    subtitle: 'Build a TaskList React component',
+    estimatedMinutes: 15,
+    xpReward: 70,
+    objectives: [
+      { id: 'obj-4-1', text: 'Define a TaskList React component' },
+      { id: 'obj-4-2', text: 'Render a list element in JSX' },
+      { id: 'obj-4-3', text: 'Export TaskList as default' },
+    ],
+    instructionsMarkdown: [
+      'Create a functional React component `TaskList({ tasks = [] })` that renders a `<ul>` list of tasks.',
+      'Export `TaskList` as default.',
+    ],
+    codeSnippets: [
+      {
+        title: 'TaskList Component',
+        code: "export default function TaskList({ tasks = [] }) {\n  return <ul>{tasks.map(t => <li key={t.id}>{t.title}</li>)}</ul>;\n}",
+      },
+    ],
+    hints: {
+      level1: 'Return a `<ul>` element inside your `TaskList` component.',
+      level2: 'Export `TaskList` as default.',
+      solutionSnippet:
+        "export default function TaskList({ tasks = [] }) {\n  return (\n    <ul>\n      {tasks.map((t) => (\n        <li key={t.id}>{t.title}</li>\n      ))}\n    </ul>\n  );\n}\n",
+    },
+    defaultActiveFile: 'TaskList.jsx',
+    files: [
+      {
+        name: 'TaskList.jsx',
+        path: '/components/TaskList.jsx',
+        language: 'javascript',
+        initialCode:
+          "export default function TaskList({ tasks = [] }) {\n  // TODO: Render <ul> with task items\n  return null;\n}\n",
+        solutionCode:
+          "export default function TaskList({ tasks = [] }) {\n  return (\n    <ul>\n      {tasks.map((t) => (\n        <li key={t.id}>{t.title}</li>\n      ))}\n    </ul>\n  );\n}\n",
+      },
+    ],
+    astRules: [
+      {
+        ruleId: 'test-4-1',
+        targetNodeType: 'JSXElement',
+        requiredProperties: { jsxElementName: 'ul' },
+        errorMessage: 'Component must render a `<ul>` JSX element.',
+      },
+      {
+        ruleId: 'test-4-2',
+        targetNodeType: 'ExportDefaultDeclaration',
+        requiredProperties: {},
+        errorMessage: 'Must export the component as default.',
+      },
+    ],
+    unitTests: [
+      {
+        id: 'test-4-1',
+        name: 'TaskList Component Exported',
+        description: 'Default export is a React function component',
+        assertionScript: "expect(typeof exported).toBe('function');",
+        errorHint: 'Export `function TaskList` as default',
+        timeoutMs: 3000,
+      },
+    ],
+  },
 ];
 
 export const seedMemes = [

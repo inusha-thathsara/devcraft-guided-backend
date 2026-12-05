@@ -156,6 +156,22 @@ export function runInSandbox(
   const sandboxRequire = (modName: string) => {
     if (modName === 'express') return mockExpress;
     if (modName === 'mongoose') return mockMongoose;
+    if (modName.endsWith('Task.js') || modName.endsWith('Task')) {
+      return mockMongoose.model('Task', new mockMongoose.Schema({ title: String, completed: Boolean }));
+    }
+    if (modName === 'react') {
+      const ReactMock = {
+        createElement: (type: unknown, props: unknown, ...children: unknown[]) => ({
+          type,
+          props,
+          children,
+        }),
+        Fragment: 'Fragment',
+        useState: (init: unknown) => [init, () => undefined],
+        useEffect: () => undefined,
+      };
+      return { default: ReactMock, ...ReactMock };
+    }
     throw new Error(`Module '${modName}' is not available in sandbox`);
   };
 
