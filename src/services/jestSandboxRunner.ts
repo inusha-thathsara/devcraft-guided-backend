@@ -71,7 +71,12 @@ function createMockMongoose() {
         modelName: name,
         schema,
         find: async () => [],
+        findOne: async () => null,
+        findById: async (id: string) => ({ _id: id }),
+        findByIdAndUpdate: async (id: string, data: Record<string, unknown>) => ({ _id: id, ...data }),
+        findByIdAndDelete: async (id: string) => ({ _id: id }),
         create: async (doc: Record<string, unknown>) => ({ _id: 'mock-id', ...doc }),
+        aggregate: async () => [{ _id: 'total', count: 10 }],
       };
     },
     connect: async () => ({}),
@@ -156,8 +161,38 @@ export function runInSandbox(
   const sandboxRequire = (modName: string) => {
     if (modName === 'express') return mockExpress;
     if (modName === 'mongoose') return mockMongoose;
-    if (modName.endsWith('Task.js') || modName.endsWith('Task')) {
-      return mockMongoose.model('Task', new mockMongoose.Schema({ title: String, completed: Boolean }));
+    if (modName === 'jsonwebtoken') {
+      return {
+        sign: () => 'mock.jwt.token',
+        verify: () => ({ userId: 'mock-user' }),
+      };
+    }
+    if (modName === 'bcryptjs' || modName === 'bcrypt') {
+      return {
+        hash: async (s: string) => `hashed_${s}`,
+        compare: async () => true,
+      };
+    }
+    if (modName === 'socket.io') {
+      return {
+        Server: class {
+          on() { return this; }
+          to() { return { emit: () => undefined }; }
+          emit() { return undefined; }
+        },
+      };
+    }
+    if (modName === 'openai') {
+      return class OpenAI {
+        images = { generate: async () => ({ data: [{ url: 'https://example.com/img.png' }] }) };
+      };
+    }
+    if (modName.includes('models/') || modName.endsWith('Task.js') || modName.endsWith('Task')) {
+      const modelName = modName.split('/').pop()?.replace(/\.(js|ts)$/, '') || 'Model';
+      return mockMongoose.model(modelName, new mockMongoose.Schema({ title: String, completed: Boolean }));
+    }
+    if (modName.includes('routes/') || modName.includes('middleware/')) {
+      return mockExpress();
     }
     if (modName === 'react') {
       const ReactMock = {
@@ -169,6 +204,7 @@ export function runInSandbox(
         Fragment: 'Fragment',
         useState: (init: unknown) => [init, () => undefined],
         useEffect: () => undefined,
+        useMemo: (fn: () => unknown) => fn(),
       };
       return { default: ReactMock, ...ReactMock };
     }

@@ -2,6 +2,7 @@ import mongoose, { Document, Schema } from 'mongoose';
 
 export interface IUserProjectProgress extends Document {
   userId: string;
+  userRole: 'student' | 'mentor' | 'admin';
   projectSlug: string;
   currentStepIndex: number;
   completedSteps: string[];
@@ -15,6 +16,7 @@ export interface IUserProjectProgress extends Document {
 const UserProjectProgressSchema = new Schema<IUserProjectProgress>(
   {
     userId: { type: String, required: true, index: true },
+    userRole: { type: String, enum: ['student', 'mentor', 'admin'], default: 'student' },
     projectSlug: { type: String, required: true, index: true },
     currentStepIndex: { type: Number, default: 0 },
     completedSteps: [{ type: String }],

@@ -10,6 +10,13 @@ import { getPersonalizedMeme, recordMemeReaction } from '../services/memeService
 
 export const guidedRouter = Router();
 
+function getReqUser(req: AuthenticatedRequest) {
+  if (!req.user) {
+    throw new Error('Authenticated user missing on request');
+  }
+  return req.user;
+}
+
 async function dispatchXpIfConfigured(payload: {
   userId: string;
   sourceType: string;
@@ -62,14 +69,23 @@ guidedRouter.get('/projects/:projectId', async (req, res) => {
   res.json({ data: { ...project, steps } });
 });
 
+// GET /api/guided/progress — All project progress for the authenticated user
+guidedRouter.get('/progress', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const userId = getReqUser(req).userId;
+  const rows = await UserProjectProgress.find({ userId })
+    .select('projectSlug currentStepIndex completedSteps clearedConceptChecks totalXpEarned status lastActiveTimestamp')
+    .lean();
+  res.json({ data: rows });
+});
+
 // GET /api/guided/projects/:projectId/progress
 guidedRouter.get('/projects/:projectId/progress', requireAuth, async (req: AuthenticatedRequest, res) => {
-  const userId = req.user!.userId;
-  const projectSlug = req.params.projectId;
+  const userId = getReqUser(req).userId;
+  const projectSlug = String(req.params.projectId);
 
   const progress = await UserProjectProgress.findOneAndUpdate(
     { userId, projectSlug },
-    { $setOnInsert: { userId, projectSlug } },
+    { $setOnInsert: { userId, projectSlug, currentStepIndex: 0, completedSteps: [], clearedConceptChecks: [] } },
     { upsert: true, new: true }
   ).lean();
 
@@ -78,17 +94,28 @@ guidedRouter.get('/projects/:projectId/progress', requireAuth, async (req: Authe
 
 // PUT /api/guided/projects/:projectId/buffers
 guidedRouter.put('/projects/:projectId/buffers', requireAuth, async (req: AuthenticatedRequest, res) => {
-  const userId = req.user!.userId;
-  const projectSlug = req.params.projectId;
-  const { fileBuffers } = req.body as { fileBuffers?: Record<string, string> };
+  const userId = getReqUser(req).userId;
+  const projectSlug = String(req.params.projectId);
+  const { fileBuffers, currentStepIndex } = req.body as {
+    fileBuffers?: Record<string, string>;
+    currentStepIndex?: number;
+  };
+
+  const updateFields: Record<string, unknown> = {
+    lastActiveTimestamp: new Date(),
+  };
+  if (fileBuffers !== undefined) {
+    updateFields.fileBuffers = fileBuffers;
+  }
+  if (typeof currentStepIndex === 'number' && currentStepIndex >= 0) {
+    updateFields.currentStepIndex = currentStepIndex;
+  }
 
   await UserProjectProgress.findOneAndUpdate(
     { userId, projectSlug },
     {
-      $set: {
-        fileBuffers: fileBuffers || {},
-        lastActiveTimestamp: new Date(),
-      },
+      $set: updateFields,
+      $setOnInsert: { userId, projectSlug },
     },
     { upsert: true, new: true }
   );
@@ -98,7 +125,7 @@ guidedRouter.put('/projects/:projectId/buffers', requireAuth, async (req: Authen
 
 // POST /api/guided/steps/:stepId/concept-check
 guidedRouter.post('/steps/:stepId/concept-check', requireAuth, async (req: AuthenticatedRequest, res) => {
-  const userId = req.user!.userId;
+  const userId = getReqUser(req).userId;
   const { projectId, selectedOptionId } = req.body as {
     projectId: string;
     selectedOptionId: string;
@@ -141,7 +168,7 @@ guidedRouter.post('/steps/:stepId/concept-check', requireAuth, async (req: Authe
 
 // POST /api/guided/steps/:stepId/validate
 guidedRouter.post('/steps/:stepId/validate', requireAuth, async (req: AuthenticatedRequest, res) => {
-  const userId = req.user!.userId;
+  const userId = getReqUser(req).userId;
   const { projectId, fileName, code } = req.body as {
     projectId: string;
     fileName: string;
@@ -259,7 +286,7 @@ guidedRouter.post('/steps/:stepId/validate', requireAuth, async (req: Authentica
 
 // POST /api/guided/memes/contextual
 guidedRouter.post('/memes/contextual', requireAuth, async (req: AuthenticatedRequest, res) => {
-  const meme = await getPersonalizedMeme(req.user!, req.body);
+  const meme = await getPersonalizedMeme(getReqUser(req), req.body);
   if (!meme) {
     res.status(404).json({ error: 'No memes available' });
     return;
@@ -277,7 +304,7 @@ guidedRouter.post('/memes/:memeId/react', requireAuth, async (req: Authenticated
   };
 
   const result = await recordMemeReaction(
-    req.user!.userId,
+    getReqUser(req).userId,
     String(req.params.memeId),
     reaction,
     {
